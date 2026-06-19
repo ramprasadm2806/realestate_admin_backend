@@ -1,0 +1,63 @@
+{
+  "admins": [
+    {
+      "_id": "2dd95b7c-6063-4c48-a17a-c73de6ccd75d",
+      "email": "admin@ramland.com",
+      "password": "$2b$12$dJHGigrGhzAn4vDnCnqsaereTngAEuS3/RheMR4x3Bsd5/fG1B7Oa",
+      "name": "RAM Admin",
+      "createdAt": "2026-06-18T10:34:04.703Z"
+    }
+  ],
+  "properties": [
+    {
+      "_id": "c8f49c21-04b7-4a82-bdf1-46852d6e8621",
+      "name": "Green Valley Layout",
+      "location": "Shamshabad, Hyderabad",
+      "pricePerSqYard": "₹12,500",
+      "totalPrice": "₹18,75,000",
+      "size": "150 – 500 Sq.Yds",
+      "type": "Residential Plot",
+      "category": "residential",
+      "image": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&h=600&fit=crop",
+      "featured": true,
+      "isActive": true,
+      "createdAt": "2026-06-18T10:34:04.712Z",
+      "updatedAt": "2026-06-18T10:34:04.712Z"
+    },
+    {
+      "_id": "b5251574-579f-4f6d-9579-2d98a2731a87",
+      "name": "Vaarahi",
+      "location": "old guntur, balaji nagar",
+      "pricePerSqYard": "30000",
+      "totalPrice": "₹35,10,000",
+      "size": "117",
+      "type": "Residential Plot",
+      "category": "residential",
+      "image": "http://localhost:5000/uploads/1781780115544-553722121.webp",
+      "featured": true,
+      "isActive": true,
+      "createdAt": "2026-06-18T10:55:15.560Z",
+      "updatedAt": "2026-06-18T10:55:15.561Z"
+    },
+    {
+      "_id": "f7ee8d54-b975-4440-8f66-ab81349cf038",
+      "name": "Teja Bolleddula",
+      "location": "old guntur, balaji nagar",
+      "pricePerSqYard": "30000",
+      "totalPrice": "3300000",
+      "size": "117",
+      "type": "Residential Plot",
+      "category": "residential",
+      "images": [
+        "http://localhost:5000/uploads/1781782499987-507568090.png",
+        "http://localhost:5000/uploads/1781782500000-520302771.png",
+        "http://localhost:5000/uploads/1781782500029-458597355.png"
+      ],
+      "image": "http://localhost:5000/uploads/1781782499987-507568090.png",
+      "featured": true,
+      "isActive": true,
+      "createdAt": "2026-06-18T11:35:00.041Z",
+      "updatedAt": "2026-06-18T11:35:00.041Z"
+    }
+  ]
+}

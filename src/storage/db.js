@@ -1,111 +1,119 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
-import { randomUUID } from 'crypto';
+import { supabase } from '../config/supabaseClient.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DB_PATH = path.join(__dirname, '../../data/db.json');
+const PROPERTIES = 'properties';
+const ADMINS = 'admins';
 
-function readDB() {
-  const raw = fs.readFileSync(DB_PATH, 'utf-8');
-  return JSON.parse(raw);
-}
-
-function writeDB(data) {
-  fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2));
+function fail(error) {
+  // Surface Supabase errors as normal Errors so controllers' try/catch handle them.
+  throw new Error(error.message || 'Database error');
 }
 
 export const db = {
-  getProperties(filter = {}) {
-    let items = readDB().properties;
-    if (filter.isActive !== undefined) items = items.filter((p) => p.isActive === filter.isActive);
-    if (filter.featured) items = items.filter((p) => p.featured);
-    if (filter.type) items = items.filter((p) => p.type === filter.type);
-    if (filter.category) items = items.filter((p) => p.category === filter.category);
-    return items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  async getProperties(filter = {}) {
+    let query = supabase.from(PROPERTIES).select('*');
+
+    if (filter.isActive !== undefined) query = query.eq('isActive', filter.isActive);
+    if (filter.featured) query = query.eq('featured', true);
+    if (filter.type) query = query.eq('type', filter.type);
+    if (filter.category) query = query.eq('category', filter.category);
+
+    const { data, error } = await query.order('createdAt', { ascending: false });
+    if (error) fail(error);
+    return data ?? [];
   },
 
-  getPropertyById(id) {
-    return readDB().properties.find((p) => p._id === id) || null;
+  async getPropertyById(id) {
+    const { data, error } = await supabase
+      .from(PROPERTIES)
+      .select('*')
+      .eq('_id', id)
+      .maybeSingle();
+    if (error) fail(error);
+    return data;
   },
 
-  createProperty(data) {
-    const dbData = readDB();
-    const property = {
-      _id: randomUUID(),
-      ...data,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    dbData.properties.push(property);
-    writeDB(dbData);
-    return property;
+  async createProperty(data) {
+    const { data: row, error } = await supabase
+      .from(PROPERTIES)
+      .insert([data])
+      .select()
+      .single();
+    if (error) fail(error);
+    return row;
   },
 
-  updateProperty(id, updates) {
-    const dbData = readDB();
-    const index = dbData.properties.findIndex((p) => p._id === id);
-    if (index === -1) return null;
-    dbData.properties[index] = {
-      ...dbData.properties[index],
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    };
-    writeDB(dbData);
-    return dbData.properties[index];
+  async updateProperty(id, updates) {
+    const { data, error } = await supabase
+      .from(PROPERTIES)
+      .update(updates)
+      .eq('_id', id)
+      .select()
+      .maybeSingle();
+    if (error) fail(error);
+    return data;
   },
 
-  deleteProperty(id) {
-    const dbData = readDB();
-    const index = dbData.properties.findIndex((p) => p._id === id);
-    if (index === -1) return null;
-    const [removed] = dbData.properties.splice(index, 1);
-    writeDB(dbData);
-    return removed;
+  async deleteProperty(id) {
+    const { data, error } = await supabase
+      .from(PROPERTIES)
+      .delete()
+      .eq('_id', id)
+      .select()
+      .maybeSingle();
+    if (error) fail(error);
+    return data;
   },
 
-  getAdminByEmail(email) {
-    return readDB().admins.find((a) => a.email === email.toLowerCase()) || null;
+  async getAdminByEmail(email) {
+    const { data, error } = await supabase
+      .from(ADMINS)
+      .select('*')
+      .eq('email', email.toLowerCase())
+      .maybeSingle();
+    if (error) fail(error);
+    return data;
   },
 
-  getAdminById(id) {
-    return readDB().admins.find((a) => a._id === id) || null;
+  async getAdminById(id) {
+    const { data, error } = await supabase
+      .from(ADMINS)
+      .select('*')
+      .eq('_id', id)
+      .maybeSingle();
+    if (error) fail(error);
+    return data;
   },
 
   async createAdmin({ email, password, name }) {
-    const dbData = readDB();
-    const admin = {
-      _id: randomUUID(),
-      email: email.toLowerCase(),
-      password: await bcrypt.hash(password, 12),
-      name: name || 'Admin',
-      createdAt: new Date().toISOString(),
-    };
-    dbData.admins.push(admin);
-    writeDB(dbData);
-    return admin;
+    const hashed = await bcrypt.hash(password, 12);
+    const { data, error } = await supabase
+      .from(ADMINS)
+      .insert([{ email: email.toLowerCase(), password: hashed, name: name || 'Admin' }])
+      .select()
+      .single();
+    if (error) fail(error);
+    return data;
   },
 
   async comparePassword(admin, candidate) {
     return bcrypt.compare(candidate, admin.password);
   },
 
-  countProperties() {
-    return readDB().properties.length;
+  async countProperties() {
+    const { count, error } = await supabase
+      .from(PROPERTIES)
+      .select('*', { count: 'exact', head: true });
+    if (error) fail(error);
+    return count ?? 0;
   },
 
-  insertManyProperties(items) {
-    const dbData = readDB();
-    const now = new Date().toISOString();
-    const withIds = items.map((item) => ({
-      _id: randomUUID(),
-      ...item,
-      createdAt: now,
-      updatedAt: now,
-    }));
-    dbData.properties.push(...withIds);
-    writeDB(dbData);
-    return withIds;
+  async insertManyProperties(items) {
+    const { data, error } = await supabase
+      .from(PROPERTIES)
+      .insert(items)
+      .select();
+    if (error) fail(error);
+    return data ?? [];
   },
 };

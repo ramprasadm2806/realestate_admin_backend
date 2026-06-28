@@ -13,7 +13,7 @@ export async function login(req, res) {
       return res.status(400).json({ success: false, message: 'Email and password are required' });
     }
 
-    const admin = db.getAdminByEmail(email);
+    const admin = await db.getAdminByEmail(email);
     if (!admin || !(await db.comparePassword(admin, password))) {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
@@ -32,7 +32,7 @@ export async function login(req, res) {
 
 export async function getMe(req, res) {
   try {
-    const admin = db.getAdminById(req.admin.id);
+    const admin = await db.getAdminById(req.admin.id);
     if (!admin) {
       return res.status(404).json({ success: false, message: 'Admin not found' });
     }

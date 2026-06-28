@@ -44,7 +44,7 @@ async function seed() {
   const email = process.env.ADMIN_EMAIL || 'admin@ramland.com';
   const password = process.env.ADMIN_PASSWORD || 'admin123';
 
-  let admin = db.getAdminByEmail(email);
+  let admin = await db.getAdminByEmail(email);
   if (!admin) {
     admin = await db.createAdmin({ email, password, name: 'RAM Admin' });
     console.log(`Admin created: ${email}`);
@@ -52,9 +52,9 @@ async function seed() {
     console.log(`Admin already exists: ${email}`);
   }
 
-  const count = db.countProperties();
+  const count = await db.countProperties();
   if (count === 0) {
-    db.insertManyProperties(seedProperties);
+    await db.insertManyProperties(seedProperties);
     console.log(`Seeded ${seedProperties.length} properties`);
   } else {
     console.log(`Properties already exist (${count}), skipping seed`);

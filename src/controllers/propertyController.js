@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { db } from '../storage/db.js';
+import { formatRupees, formatSize } from '../utils/format.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MAX_IMAGES = 3;
@@ -78,7 +79,7 @@ export async function getProperties(req, res) {
     if (req.query.type) filter.type = req.query.type;
     if (req.query.category) filter.category = req.query.category;
 
-    const properties = db.getProperties(filter).map(normalizePropertyOutput);
+    const properties = (await db.getProperties(filter)).map(normalizePropertyOutput);
     res.json({ success: true, count: properties.length, data: properties });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -87,7 +88,7 @@ export async function getProperties(req, res) {
 
 export async function getAllPropertiesAdmin(req, res) {
   try {
-    const properties = db.getProperties({}).map(normalizePropertyOutput);
+    const properties = (await db.getProperties({})).map(normalizePropertyOutput);
     res.json({ success: true, count: properties.length, data: properties });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -96,7 +97,7 @@ export async function getAllPropertiesAdmin(req, res) {
 
 export async function getProperty(req, res) {
   try {
-    const property = db.getPropertyById(req.params.id);
+    const property = await db.getPropertyById(req.params.id);
     if (!property) {
       return res.status(404).json({ success: false, message: 'Property not found' });
     }
@@ -126,14 +127,16 @@ export async function createProperty(req, res) {
       return url;
     });
 
-    const property = db.createProperty({
+    const property = await db.createProperty({
       name: req.body.name.trim(),
       location: req.body.location.trim(),
-      pricePerSqYard: req.body.pricePerSqYard.trim(),
-      totalPrice: req.body.totalPrice.trim(),
-      size: req.body.size.trim(),
+      pricePerSqYard: formatRupees(req.body.pricePerSqYard),
+      totalPrice: formatRupees(req.body.totalPrice),
+      size: formatSize(req.body.size),
       type: req.body.type,
       category: req.body.category,
+      phase: req.body.phase?.trim() || null,
+      coordinates: req.body.coordinates?.trim() || null,
       images,
       image: images[0],
       featured: req.body.featured === 'true' || req.body.featured === true,
@@ -151,7 +154,7 @@ export async function updateProperty(req, res) {
   const uploadedUrls = [];
 
   try {
-    const property = db.getPropertyById(req.params.id);
+    const property = await db.getPropertyById(req.params.id);
     if (!property) {
       return res.status(404).json({ success: false, message: 'Property not found' });
     }
@@ -159,10 +162,15 @@ export async function updateProperty(req, res) {
     const updates = {};
     const fields = [
       'name', 'location', 'pricePerSqYard', 'totalPrice', 'size', 'type', 'category',
+      'phase', 'coordinates',
     ];
     fields.forEach((f) => {
       if (req.body[f] !== undefined) updates[f] = req.body[f].trim?.() ?? req.body[f];
     });
+
+    if (updates.pricePerSqYard !== undefined) updates.pricePerSqYard = formatRupees(updates.pricePerSqYard);
+    if (updates.totalPrice !== undefined) updates.totalPrice = formatRupees(updates.totalPrice);
+    if (updates.size !== undefined) updates.size = formatSize(updates.size);
 
     if (req.body.featured !== undefined) {
       updates.featured = req.body.featured === 'true' || req.body.featured === true;
@@ -196,7 +204,7 @@ export async function updateProperty(req, res) {
       updates.image = finalImages[0];
     }
 
-    const updated = db.updateProperty(req.params.id, updates);
+    const updated = await db.updateProperty(req.params.id, updates);
     res.json({ success: true, data: normalizePropertyOutput(updated) });
   } catch (error) {
     deleteImageFiles(uploadedUrls);
@@ -206,13 +214,13 @@ export async function updateProperty(req, res) {
 
 export async function deleteProperty(req, res) {
   try {
-    const property = db.getPropertyById(req.params.id);
+    const property = await db.getPropertyById(req.params.id);
     if (!property) {
       return res.status(404).json({ success: false, message: 'Property not found' });
     }
 
     deleteImageFiles(getPropertyImages(property));
-    db.deleteProperty(req.params.id);
+    await db.deleteProperty(req.params.id);
 
     res.json({ success: true, message: 'Property deleted successfully' });
   } catch (error) {
